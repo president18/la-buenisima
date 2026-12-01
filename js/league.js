@@ -8,7 +8,7 @@
   // 5 secciones, cada una con sus sub-pestañas. El hash es la sub-pestaña (ej. #power).
   const GROUPS = [
     { k: "inicio", l: "Inicio", i: "home", subs: [["inicio", "Noticias"]] },
-    { k: "liga", l: "Liga", i: "chart", subs: [["tabla", "Tabla"], ["power", "Power"], ["playoffs", "Playoffs"], ["fallen", "The Fallen"], ["calendarios", "Calendarios"]] },
+    { k: "liga", l: "Liga", i: "chart", subs: [["tabla", "Tabla"], ["power", "Power"], ["playoffs", "Playoffs"], ["fallen", "The Fallen"], ["quiniela", "Quiniela"], ["calendarios", "Calendarios"]] },
     { k: "semana", l: "Semana", i: "ball", subs: [["semana", "Partidos"], ["manianera", "La Mañanera"], ["roast", "Roast"]] },
     { k: "equipos", l: "Equipos", i: "user", subs: [["equipo", "Equipos"], ["h2h", "Cara a cara"], ["wrapped", "Wrapped"]] },
     { k: "historia", l: "Historia", i: "book", subs: [["historia", "Récords"], ["draft", "Draft"], ["movimientos", "Trades y waivers"], ["oscars", "Óscars"]] },
@@ -301,13 +301,18 @@
     $("#s-semana").innerHTML = `
       <div class="row"><div><div class="h2">${played ? "Review" : D.liveWeek === w ? "En vivo" : "Preview"} · Semana ${w}</div><p class="sub">${played ? "Cómo quedó cada partido y quién la regó." : "Lo que viene: favoritos, proyecciones y jugadores clave."}</p></div><span class="sp"></span><select id="wkSel">${opts}</select></div>
       ${note}
+      ${pollOn(w) ? '<div id="pollHead" class="pl-head"></div>' : ""}
       ${played ? awards(w) : ""}
-      <div class="grid g2" style="margin-top:12px">${cards}</div>`;
+      <div class="grid g2" style="margin-top:12px">${cards}</div>
+      <div id="prophets"></div>`;
     $("#wkSel").onchange = (e) => { sel.semana = Number(e.target.value); renderSemana(); };
     mus.forEach((M, i) => { const b = document.getElementById("muImg" + i); if (b) b.onclick = () => UI.makeImage(cardMatchup(M), `semana-${w}-${slug(UI.tName(D, M.g.a))}-vs-${slug(UI.tName(D, M.g.b))}`); });
     const ab = $("#imgAwards"); if (ab) ab.onclick = () => UI.makeImage(cardAwards(w), `premios-semana-${w}`);
     const allB = $("#imgAll"); if (allB) allB.onclick = () => UI.makeImage(cardAllMatchups(mus), `semana-${w}-resumen`);
+    if (LB.polls) LB.polls.mount(D, w, $("#s-semana")); 
   }
+  // Encuesta: desde la semana configurada (pollsFrom) en adelante, solo si hay hoja conectada
+  const pollOn = (w) => !!(LB.polls && CFG.accessLogUrl && w >= (CFG.pollsFrom || 13));
   const slug = (s) => s.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24);
   function muCard(M, i) {
     const D_ = D;
@@ -326,9 +331,10 @@
       extra = `<div class="stats" style="margin-top:8px"><span>Máximo posible: <b>${f1(M.ta.max)}</b> vs <b>${f1(M.tb.max)}</b></span><span>Pts en banca: <b>${f1(M.ta.max - M.ta.pf)}</b> vs <b>${f1(M.tb.max - M.tb.pf)}</b></span></div>`;
     }
     return `<div class="card mu">
-      <div class="row" style="padding:10px 14px 0"><span class="tag">${label}</span>${UI.rivals(D_, M.g.a, M.g.b) ? `<span class="tag" style="color:var(--coral)">${esc(UI.rivals(D_, M.g.a, M.g.b))}</span>` : ""}}<span class="sp"></span><button class="btn" style="padding:5px 10px;font-size:12.5px" id="muImg${i}">${IC("image", 16)}</button></div>
+      <div class="row" style="padding:10px 14px 0"><span class="tag">${label}</span>${UI.rivals(D_, M.g.a, M.g.b) ? `<span class="tag" style="color:var(--coral)">${esc(UI.rivals(D_, M.g.a, M.g.b))}</span>` : ""}<span class="sp"></span><button class="btn" style="padding:5px 10px;font-size:12.5px" id="muImg${i}">${IC("image", 16)}</button></div>
       <div class="mu-head">${side(M.g.a, sA, aWin, M.sa)}<div class="mu-vs">VS</div>${side(M.g.b, sB, bWin, M.sb)}</div>
       ${!M.played ? `<div style="padding:0 14px 12px"><div class="row small muted" style="margin-bottom:4px"><span>${pct(wpA)}</span><span class="sp"></span><span>Prob. de ganar</span><span class="sp"></span><span>${pct(1 - wpA)}</span></div><div class="wp"><i style="width:${wpA * 100}%"></i></div></div>` : ""}
+      ${pollOn(M.w) ? `<div class="poll" data-pm="${LB.polls.key(M.g)}"></div>` : ""}
       <div class="mu-body"><p style="margin:0;font-size:14px">${esc(txt)}</p>
         <div class="plist"><div style="display:block">${lst(M.topA)}</div><div style="display:block">${lst(M.topB)}</div></div>${extra}</div></div>`;
   }
@@ -510,6 +516,7 @@
   /* ============ PLAYOFFS / ROAST / CARA A CARA ============ */
   function renderPlayoffs() { LB.extras.renderPlayoffs(D, $("#s-playoffs")); }
   function renderFallen() { if (LB.fallen) LB.fallen.render(D, $("#s-fallen")); }
+  function renderQuiniela() { if (LB.quiniela) LB.quiniela.render(D, $("#s-quiniela")).catch((e) => console.error(e)); }
   function renderRoast() { LB.extras.renderRoast(D, $("#s-roast")); }
   let h2hDone = false;
   function renderH2H() { LB.extras.renderH2H(D, $("#s-h2h")); }
@@ -527,7 +534,7 @@
   /* ============ arranque ============ */
   function renderAll() {
     header();
-    [renderInicio, renderPower, renderSemana, renderManianera, renderPlayoffs, renderFallen, renderRoast, renderH2H, renderEquipo, renderCalendarios, renderMovimientos, renderDraft, renderOscars, renderHistoria].forEach((f) => {
+    [renderInicio, renderPower, renderSemana, renderManianera, renderPlayoffs, renderFallen, renderQuiniela, renderRoast, renderH2H, renderEquipo, renderCalendarios, renderMovimientos, renderDraft, renderOscars, renderHistoria].forEach((f) => {
       try { f(); } catch (e) { console.error(e); }
     });
   }

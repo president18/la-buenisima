@@ -82,7 +82,9 @@
     }
     el.innerHTML = `<div class="h2">Playoffs</div><p class="sub">Top ${D.playoffTeams} entran, los 2 primeros descansan la primera ronda. Semanas ${D.regEnd + 1} a ${D.totalWeeks}.</p>
       <div class="row"><div class="h3" style="margin-top:0">Bracket</div><span class="sp"></span><button class="btn" id="imgBracket">${IC("image", 16)} Imagen</button></div>${bracketHTML}
+      ${S ? '<div id="oddsSim"></div>' : ""}
       ${S ? `<div class="h3">¿Qué necesita cada equipo?</div><p class="sub">Probabilidad de entrar según cuántos partidos gane de los que le faltan (${D.sim.N.toLocaleString()} simulaciones con el calendario real).</p><div class="grid g2">${scn}</div>` : ""}`;
+    if (S && LB.oddsSim) LB.oddsSim.mount(D, el.querySelector("#oddsSim"));
     const b = document.getElementById("imgBracket");
     if (b) b.onclick = () => UI.makeImage(UI.icFrame(D, "Playoffs " + D.season, "El bracket", `<div style="zoom:1">${bracketCard(D)}</div>`), "bracket-playoffs");
   };

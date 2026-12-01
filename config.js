@@ -56,6 +56,8 @@ window.LB_CONFIG = {
   accessLogKey: "6e9f37aa77693efca5619ea9",
   // Personas extra en la lista de "¿Quién eres?" (co-dueños sin apodo). Los de "nicknames" ya salen solos.
   accessExtra: [{ user: "joshsnaider1", name: "Josh" }],
+  // Encuesta "¿Quién gana?": a partir de qué semana aparece
+  pollsFrom: 13,
   // Wrapped de fin de temporada: se abre en esta fecha (2 días después de la final, semana 17).
   wrappedUnlock: "2027-01-06T00:00:00-06:00",
   // Link privado de cada manager: sitio/#wrapped-CODIGO  (código -> usuario de Sleeper)
