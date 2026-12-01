@@ -85,7 +85,23 @@
 
   /* ---------------- banner editorial 16:9 para notas ---------------- */
   const TONE = { lider: "blue", porfin: "forest", cae: "cafe", crisis: "cafe", racha: "forest", batacazo: "coral", banca: "cafe", record_alto: "forest", record_bajo: "cafe", paliza: "coral", explosion: "forest", waiver: "blue", trade: "blue", clasificado: "forest", eliminado: "ink", campeon: "forest" };
+  /* noche de "The Fallen": cielo estrellado con un rostro proyectado */
+  function fallenArt(e, w, h) {
+    let st = "", a = 9;
+    const R = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
+    for (let i = 0; i < 110; i++) st += `<circle cx="${(R() * w).toFixed(1)}" cy="${(R() * h * 0.85).toFixed(1)}" r="${(R() * 1.3 + 0.3).toFixed(2)}" fill="#DDE8FF" opacity="${(0.3 + R() * 0.7).toFixed(2)}"/>`;
+    let trees = `M0 ${h}`; for (let x = 0; x <= w + 20; x += 16) { const t = 18 + ((x * 37) % 23); trees += ` L${x} ${h - 14} L${x + 8} ${h - 14 - t} L${x + 16} ${h - 14}`; } trees += ` L${w} ${h} Z`;
+    const cx = w / 2, cy = h * 0.42, r = Math.min(w, h) * 0.24;
+    const ini = esc(String(e.stat ? e.stat.v : "").slice(0, 4));
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><defs><linearGradient id="fsk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#02040A"/><stop offset="1" stop-color="#0D1E3C"/></linearGradient><radialGradient id="fgl"><stop offset="0" stop-color="#7FB2FF" stop-opacity=".35"/><stop offset="1" stop-color="#7FB2FF" stop-opacity="0"/></radialGradient></defs>
+      <rect width="${w}" height="${h}" fill="url(#fsk)"/>${st}<circle cx="${cx}" cy="${cy}" r="${r * 1.7}" fill="url(#fgl)"/>
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="#C4E2FF" opacity=".16"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#C4E2FF" stroke-opacity=".5" stroke-width="2"/>
+      <text x="${cx}" y="${cy + r * 0.2}" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="${r * 0.62}" fill="#E8F2FF">${ini}</text>
+      <text x="${cx}" y="${h * 0.84}" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="${h * 0.075}" letter-spacing="${h * 0.02}" fill="#F2F6FF">THE FALLEN</text>
+      <path d="${trees}" fill="#02050C"/></svg>`;
+  }
   A.banner = function (e, w = 800, h = 450) {
+    if (e.type === "fallen") return fallenArt(e, w, h);
     const tone = { forest: C.forest, blue: C.blue, cafe: C.cafe, coral: "#C4553D", ink: C.ink }[TONE[e.type] || "forest"];
     const icon = A.iconFor(e.type).replace('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">', `<svg x="${w * 0.52}" y="${h * 0.12}" width="${h * 0.76}" height="${h * 0.76}" viewBox="0 0 300 300">`);
     const stat = e.stat ? esc(String(e.stat.v)) : "";
@@ -103,6 +119,7 @@
     </svg>`;
   };
   A.thumb = function (e) {
+    if (e.type === "fallen") return fallenArt(e, 300, 300);
     const tone = { forest: C.forest, blue: C.blue, cafe: C.cafe, coral: "#C4553D", ink: C.ink }[TONE[e.type] || "forest"];
     const icon = A.iconFor(e.type).replace('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">', '<svg x="45" y="45" width="210" height="210" viewBox="0 0 300 300">');
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="300" height="300"><rect width="300" height="300" fill="${tone}"/>${icon}</svg>`;

@@ -8,7 +8,7 @@
   // 5 secciones, cada una con sus sub-pestañas. El hash es la sub-pestaña (ej. #power).
   const GROUPS = [
     { k: "inicio", l: "Inicio", i: "home", subs: [["inicio", "Noticias"]] },
-    { k: "liga", l: "Liga", i: "chart", subs: [["tabla", "Tabla"], ["power", "Power"], ["playoffs", "Playoffs"], ["calendarios", "Calendarios"]] },
+    { k: "liga", l: "Liga", i: "chart", subs: [["tabla", "Tabla"], ["power", "Power"], ["playoffs", "Playoffs"], ["fallen", "The Fallen"], ["calendarios", "Calendarios"]] },
     { k: "semana", l: "Semana", i: "ball", subs: [["semana", "Partidos"], ["manianera", "La Mañanera"], ["roast", "Roast"]] },
     { k: "equipos", l: "Equipos", i: "user", subs: [["equipo", "Equipos"], ["h2h", "Cara a cara"], ["wrapped", "Wrapped"]] },
     { k: "historia", l: "Historia", i: "book", subs: [["historia", "Récords"], ["draft", "Draft"], ["movimientos", "Trades y waivers"], ["oscars", "Óscars"]] },
@@ -143,7 +143,7 @@
   let NEWS = [];
   function newsList() {
     const seen = new Set();
-    const list = LB.stories.events(D).filter((e) => e.imp >= 45).sort((a, b) => b.week - a.week || b.imp - a.imp).filter((e) => { const k = e.type + e.week + (e.rids || [])[0]; if (seen.has(k)) return false; seen.add(k); return true; });
+    const list = LB.stories.events(D).concat(LB.fallen ? LB.fallen.events(D) : []).filter((e) => e.imp >= 45).sort((a, b) => b.week - a.week || b.imp - a.imp).filter((e) => { const k = e.type + e.week + (e.rids || [])[0]; if (seen.has(k)) return false; seen.add(k); return true; });
     // Portada variada: las 6 notas de arriba no repiten tipo; clasificados/eliminados no abren la portada
     const top = [], rest = [], used = new Set();
     for (const e of list) {
@@ -173,7 +173,7 @@
     </section>`;
   }
   function bindBreaking() {
-    document.querySelectorAll("#s-inicio [data-st]").forEach((b) => (b.onclick = () => openArticle(NEWS[Number(b.dataset.st)])));
+    document.querySelectorAll("#s-inicio [data-st]").forEach((b) => (b.onclick = () => { const e = NEWS[Number(b.dataset.st)]; if (e && e.link) location.hash = e.link; else openArticle(e); }));
     const m = $("#bnMore"); if (m) m.onclick = () => { sel.bnAll = !sel.bnAll; renderInicio(); };
     const pr = $("#promoNP");
     if (pr) {
@@ -509,6 +509,7 @@
 
   /* ============ PLAYOFFS / ROAST / CARA A CARA ============ */
   function renderPlayoffs() { LB.extras.renderPlayoffs(D, $("#s-playoffs")); }
+  function renderFallen() { if (LB.fallen) LB.fallen.render(D, $("#s-fallen")); }
   function renderRoast() { LB.extras.renderRoast(D, $("#s-roast")); }
   let h2hDone = false;
   function renderH2H() { LB.extras.renderH2H(D, $("#s-h2h")); }
@@ -526,7 +527,7 @@
   /* ============ arranque ============ */
   function renderAll() {
     header();
-    [renderInicio, renderPower, renderSemana, renderManianera, renderPlayoffs, renderRoast, renderH2H, renderEquipo, renderCalendarios, renderMovimientos, renderDraft, renderOscars, renderHistoria].forEach((f) => {
+    [renderInicio, renderPower, renderSemana, renderManianera, renderPlayoffs, renderFallen, renderRoast, renderH2H, renderEquipo, renderCalendarios, renderMovimientos, renderDraft, renderOscars, renderHistoria].forEach((f) => {
       try { f(); } catch (e) { console.error(e); }
     });
   }

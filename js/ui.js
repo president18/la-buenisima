@@ -150,6 +150,21 @@
     t.textContent = msg; t.style.display = "block";
     clearTimeout(UI._tt); UI._tt = setTimeout(() => (t.style.display = "none"), 2600);
   };
+  // Muestra una imagen ya generada (blob) con Compartir y Descargar
+  UI.showImage = function (blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const m = document.getElementById("imgModal");
+    m.querySelector(".modal-body").innerHTML = `<img src="${url}" alt="">
+        <p class="small muted" style="margin:10px 2px">En el celular: mantén presionada la imagen para guardarla, o usa Compartir para mandarla directo a WhatsApp.</p>
+        <div class="row"><button class="btn pri" id="shareBtn">${IC("share", 16)} Compartir</button><a class="btn" href="${url}" download="${filename}.png">${IC("download", 16)} Descargar</a><span class="sp"></span><button class="btn" onclick="document.getElementById('imgModal').classList.remove('on')">Cerrar</button></div>`;
+    m.classList.add("on");
+    document.getElementById("shareBtn").onclick = async () => {
+      const file = new File([blob], filename + ".png", { type: "image/png" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: CFG.leagueName }); } catch (e) { /* cancelado */ }
+      } else UI.toast("Tu navegador no permite compartir directo; usa Descargar.");
+    };
+  };
   UI.makeImage = async function (html, filename) {
     UI.toast("Generando imagen…");
     try {
@@ -162,18 +177,7 @@
       const canvas = await window.html2canvas(node, { backgroundColor: "#EAE7DC", scale: 1, useCORS: true, logging: false });
       host.innerHTML = "";
       const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
-      const url = URL.createObjectURL(blob);
-      const m = document.getElementById("imgModal");
-      m.querySelector(".modal-body").innerHTML = `<img src="${url}" alt="">
-        <p class="small muted" style="margin:10px 2px">En el celular: mantén presionada la imagen para guardarla, o usa Compartir para mandarla directo a WhatsApp.</p>
-        <div class="row"><button class="btn pri" id="shareBtn">${IC("share", 16)} Compartir</button><a class="btn" href="${url}" download="${filename}.png">${IC("download", 16)} Descargar</a><span class="sp"></span><button class="btn" onclick="document.getElementById('imgModal').classList.remove('on')">Cerrar</button></div>`;
-      m.classList.add("on");
-      document.getElementById("shareBtn").onclick = async () => {
-        const file = new File([blob], filename + ".png", { type: "image/png" });
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          try { await navigator.share({ files: [file], title: CFG.leagueName }); } catch (e) { /* cancelado */ }
-        } else UI.toast("Tu navegador no permite compartir directo; usa Descargar.");
-      };
+      UI.showImage(blob, filename);
     } catch (e) {
       UI.toast("Error: " + e.message);
     }
