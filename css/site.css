@@ -453,12 +453,12 @@ tr.me td.sticky-col{background:var(--tint)}
 .fl-btns .btn{padding:5px 10px;font-size:13px;background:transparent;color:#E6EEFF;border-color:rgba(200,220,255,.45)}
 .fl-alive{margin-bottom:8px}
 /* ceremonia */
-.fl-ov{position:fixed;inset:0;z-index:300;background:#000;display:flex;flex-direction:column}
+.fl-ov{position:fixed;inset:0;z-index:300;background:linear-gradient(#02040A,#0D1E3C);display:flex;flex-direction:column}
 .fl-stage{flex:1;position:relative;overflow:hidden;cursor:pointer;min-height:0}
 .fl-frame{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transform:scale(1.04);transition:opacity 1.2s ease,transform 6.5s ease-out}
 .fl-frame.in{opacity:1;transform:scale(1)}
 .fl-frame.out{opacity:0;transition:opacity 1s ease}
 .fl-load{position:absolute;inset:0;display:grid;place-items:center;color:rgba(200,220,255,.7);font-family:var(--fh);letter-spacing:.2em;text-transform:uppercase;font-size:14px;transition:opacity .8s}
 .fl-load.out{opacity:0}
-.fl-ctl{display:flex;gap:8px;justify-content:center;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#000}
+.fl-ctl{display:flex;gap:8px;justify-content:center;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#02050C}
 .fl-ctl button{font:700 14px var(--fh);text-transform:uppercase;letter-spacing:.08em;padding:9px 14px;border-radius:999px;border:1.5px solid rgba(220,232,255,.5);background:transparent;color:#E6EEFF;cursor:pointer}
