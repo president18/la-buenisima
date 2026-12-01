@@ -195,18 +195,20 @@
     const alive = F.alive(D).length;
     textBlock(ctx, W, ly + 62, [[list.length === 1 ? "Ha caído 1 tributo" : `Han caído ${list.length} tributos`, `600 34px ${COND}`, "#E6EEFF", 5, 0]]);
     const n = list.length, cols = n <= 2 ? n : n === 4 ? 2 : 3, rows = Math.ceil(n / cols);
-    const top = ly + 110, bottom = H - (tall ? 250 : 190), cellH = Math.min(tall ? 440 : 400, (bottom - top) / rows), cellW = W / cols - 20;
-    const ps = Math.min(cellH - 150, cellW - 40, n <= 2 ? 360 : 300);
+    const top0 = ly + 110, bottom = H - (tall ? 250 : 190), cellH = Math.min(n <= 2 ? (tall ? 720 : 620) : tall ? 440 : 400, (bottom - top0) / rows), cellW = W / cols - 20;
+    const top = top0 + Math.max(0, (bottom - top0 - rows * cellH) / 2);
+    const ps = Math.min(cellH - 150, cellW - 40, n <= 2 ? 440 : 300);
     for (let i = 0; i < n; i++) {
       const f = list[i], row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols), col = i % cols;
       const cx = W / 2 + (col - (inRow - 1) / 2) * (W / cols), cy = top + row * cellH + ps / 2 + 10;
       drawPortrait(ctx, await portrait(D, f.rid, Math.round(ps)), cx, cy, ps);
       ctx.textAlign = "center";
-      ctx.fillStyle = "#9CC3FF"; ctx.font = `700 26px ${COND}`; spaced(ctx, `DISTRITO ${f.district}`, cx, cy + ps / 2 + 26, 6);
-      const nm = UI.tName(D, f.rid), fs = fitFont(ctx, nm, 700, SERIF, 36, cellW - 10);
-      ctx.fillStyle = "#F2F6FF"; ctx.font = `700 ${fs}px ${SERIF}`; ctx.fillText(nm, cx, cy + ps / 2 + 70);
-      ctx.fillStyle = "rgba(220,232,255,.62)"; ctx.font = `500 24px ${SANS}`;
-      ctx.fillText(f.stage === "reg" ? `Semana ${f.week} · ${f.rec}` : f.stage === "final" ? "La final" : `Playoffs · semana ${f.week}`, cx, cy + ps / 2 + 106);
+      const k = n <= 2 ? 1.45 : 1;
+      ctx.fillStyle = "#9CC3FF"; ctx.font = `700 ${26 * k}px ${COND}`; spaced(ctx, `DISTRITO ${f.district}`, cx, cy + ps / 2 + 26 * k, 6 * k);
+      const nm = UI.tName(D, f.rid), fs = fitFont(ctx, nm, 700, SERIF, 36 * k, cellW - 10);
+      ctx.fillStyle = "#F2F6FF"; ctx.font = `700 ${fs}px ${SERIF}`; ctx.fillText(nm, cx, cy + ps / 2 + 70 * k);
+      ctx.fillStyle = "rgba(220,232,255,.62)"; ctx.font = `500 ${24 * k}px ${SANS}`;
+      ctx.fillText(f.stage === "reg" ? `Semana ${f.week} · ${f.rec}` : f.stage === "final" ? "La final" : `Playoffs · semana ${f.week}`, cx, cy + ps / 2 + 106 * k);
     }
     const v = F.victor(D);
     textBlock(ctx, W, H - (tall ? 170 : 120), [[v ? `EL VENCEDOR: ${UI.tName(D, v).toUpperCase()}` : alive === 1 ? "QUEDA 1 TRIBUTO EN PIE" : `QUEDAN ${alive} TRIBUTOS EN PIE`, `700 34px ${COND}`, v ? "#FFE2A0" : "#E6EEFF", 6, 0]]);
