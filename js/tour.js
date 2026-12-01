@@ -32,7 +32,7 @@
     ];
   }
 
-  let root, hole, cardEl, list, idx = 0, busy = false;
+  let root, hole, cardEl, list, idx = 0, busy = false, startHash = "";
   function build() {
     root = document.createElement("div");
     root.id = "tour";
@@ -48,7 +48,8 @@
     document.removeEventListener("keydown", onKey); window.removeEventListener("resize", place);
     if (root) { root.classList.add("out"); const r = root; setTimeout(() => r.remove(), 250); }
     root = null;
-    if (location.hash !== "#inicio") location.hash = "inicio";
+    const back = startHash || "inicio";
+    if (location.hash.replace("#", "") !== back) location.hash = back;
   }
   let target = null;
   function place() {
@@ -103,6 +104,7 @@
   T.start = function (force) {
     if (root) return;
     if (!force) { try { if (localStorage.getItem(SEEN)) return; } catch (e) {} }
+    startHash = (location.hash || "").replace("#", "");
     list = steps(); idx = 0; build(); show();
   };
   // Espera a que el sitio termine de cargar los datos antes de arrancar
