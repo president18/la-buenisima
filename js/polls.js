@@ -24,7 +24,7 @@
     const c = LS.get("lb-sched-" + season);
     if (c && Date.now() - c.at < 3 * 3600e3) return (sched = c.data);
     try {
-      const data = await fetch(`https://api.sleeper.app/schedule/nfl/regular/${season}`).then((r) => r.json());
+      const data = JSON.parse(await LB.fetchSleeper(`https://api.sleeper.app/schedule/nfl/regular/${season}`));
       LS.set("lb-sched-" + season, { at: Date.now(), data });
       return (sched = data);
     } catch (e) { return (sched = c ? c.data : []); }

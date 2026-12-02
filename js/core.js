@@ -47,25 +47,39 @@
 
   // Caché local (Cache Storage): lo que no cambia seguido se guarda en el teléfono para que cargue rápido.
   const CACHE = "lb-cache-v1";
-  async function getJSON(url, ttlMin) {
-    if (ttlMin && window.caches) {
+  // Sleeper tiene dos dominios (api.sleeper.app y api.sleeper.com). Si uno falla, se intenta el otro;
+  // si los dos fallan, se usa la última copia guardada aunque esté vieja.
+  const altHost = (u) => (u.includes("api.sleeper.app") ? u.replace("api.sleeper.app", "api.sleeper.com") : u.includes("api.sleeper.com") ? u.replace("api.sleeper.com", "api.sleeper.app") : null);
+  async function fetchSleeper(url) {
+    const tries = [url, altHost(url)].filter(Boolean);
+    let last;
+    for (const u of tries) {
       try {
-        const c = await caches.open(CACHE);
-        const hit = await c.match(url);
-        if (hit) {
-          const t = Number(hit.headers.get("x-lb-time") || 0);
-          if (Date.now() - t < ttlMin * 60000) return hit.json();
-        }
-        const r = await fetch(url);
-        if (!r.ok) throw new Error("Sleeper respondió " + r.status);
+        const r = await fetch(u);
+        if (!r.ok) { last = new Error("Sleeper respondió " + r.status); continue; }
         const body = await r.text();
-        c.put(url, new Response(body, { headers: { "content-type": "application/json", "x-lb-time": String(Date.now()) } })).catch(() => {});
-        return JSON.parse(body);
-      } catch (e) { if (String(e.message).startsWith("Sleeper")) throw e; }
+        if (!body || body === "null") { last = new Error("Sleeper respondió vacío"); continue; }
+        return body;
+      } catch (e) { last = e; }
     }
-    const r = await fetch(url);
-    if (!r.ok) throw new Error("Sleeper respondió " + r.status);
-    return r.json();
+    throw last || new Error("Sleeper no respondió");
+  }
+  LB.fetchSleeper = fetchSleeper;
+  async function getJSON(url, ttlMin) {
+    let c = null, hit = null;
+    if (window.caches) { try { c = await caches.open(CACHE); hit = await c.match(url); } catch (e) { c = null; } }
+    if (ttlMin && hit) {
+      const t = Number(hit.headers.get("x-lb-time") || 0);
+      if (Date.now() - t < ttlMin * 60000) { try { return await hit.clone().json(); } catch (e) {} }
+    }
+    try {
+      const body = await fetchSleeper(url);
+      if (c) c.put(url, new Response(body, { headers: { "content-type": "application/json", "x-lb-time": String(Date.now()) } })).catch(() => {});
+      return JSON.parse(body);
+    } catch (e) {
+      if (hit) { LB.stale = true; try { return await hit.clone().json(); } catch (x) {} }
+      throw e;
+    }
   }
 
   /* ---------------- alineación óptima ---------------- */
