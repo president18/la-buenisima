@@ -468,6 +468,8 @@ tr.me td.sticky-col{background:var(--tint)}
 .pl-top{display:flex;align-items:center;gap:12px;border-top:2px solid var(--tx);border-bottom:1px solid var(--line);padding:10px 0}
 .pl-top b{display:block;font-family:var(--fh);font-size:18px;text-transform:uppercase;letter-spacing:.04em}
 .pl-top span{font-size:13px;color:var(--tx3)}
+.pl-img{padding:6px 10px;font-size:13px;flex:none}
+.pl-img:disabled{opacity:.45;cursor:default}
 .pl-live{margin-left:auto;font-style:normal;font-family:var(--fh);font-weight:700;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--coral);display:flex;align-items:center;gap:6px}
 .pl-live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--coral);animation:plPulse 1.6s infinite}
 @keyframes plPulse{0%{box-shadow:0 0 0 0 rgba(217,83,74,.5)}100%{box-shadow:0 0 0 10px rgba(217,83,74,0)}}

@@ -112,6 +112,31 @@
       ${mine && !closed ? `<p class="pl-note">Votaste por <b>${esc(UI.tName(D, mine.pick))}</b>. <button class="pl-chg" data-pchg="1">Cambiar voto</button></p>` : ""}`;
   }
 
+  /* --- imagen de todos los votos de la semana --- */
+  function imageHTML(D, w, games, votes0, L, played) {
+    const m = me(), votes = {};
+    Object.keys(votes0).forEach((k) => (votes[k] = votes0[k].slice()));
+    Object.values(pending).forEach((p) => { if (p.week !== w || !m) return; const arr = (votes[p.match] = votes[p.match] || []); const i = arr.findIndex((v) => v.voter === m.key); if (i >= 0) arr[i] = { ...arr[i], pick: p.pick }; else arr.push(p); });
+    const rows = games.map((g) => {
+      const list = votes[P.key(g)] || [], n = list.length;
+      const A = list.filter((v) => v.pick === g.a), B = list.filter((v) => v.pick === g.b);
+      const pa = n ? A.length / n : 0.5, ca = UI.color(g.a), cb = UI.color(g.b);
+      const tw = D.tw[g.a] && D.tw[g.a][w];
+      const win = played && tw && tw.res ? (tw.res === "W" ? g.a : tw.res === "L" ? g.b : null) : null;
+      const names = (arr) => arr.map((v) => `<span style="display:inline-block;font-size:19px;padding:3px 12px;border-radius:999px;margin:3px 3px 0 0;background:${win == null ? "#DDD6C6" : v.pick === win ? "#CFE0D6" : "#E3DDD0"};color:#22201C;${win != null && v.pick !== win ? "text-decoration:line-through;opacity:.6;" : ""}">${nick(v)}</span>`).join("") || '<span style="font-size:19px;color:#8A857C">Nadie</span>';
+      const side = (r, p, c, right) => `<div style="min-width:0;text-align:${right ? "right" : "left"}"><div style="font-family:var(--fh);font-weight:700;font-size:64px;line-height:1;color:${c}">${n ? Math.round(p * 100) : 0}%</div><div style="font-size:24px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${win === r ? "✓ " : ""}${esc(UI.tName(D, r))}</div></div>`;
+      return `<div style="padding:18px 0 20px;border-bottom:1.5px solid #CFC6B5">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">${side(g.a, pa, ca, false)}${side(g.b, 1 - pa, cb, true)}</div>
+        <div style="display:flex;height:22px;border-radius:11px;overflow:hidden;margin:12px 0 10px;background:#D3CAB8"><div style="width:${n ? pa * 100 : 50}%;background:${ca}"></div><div style="width:${n ? (1 - pa) * 100 : 50}%;background:${cb}"></div></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px"><div>${names(A)}</div><div style="text-align:right">${names(B)}</div></div></div>`;
+    }).join("");
+    const people = new Set(); Object.values(votes).forEach((a) => a.forEach((v) => people.add(v.voter)));
+    const sub = `<div style="font-size:24px;color:#5F5B54;margin:-6px 0 6px">${people.size} ${people.size === 1 ? "persona votó" : "personas votaron"}${L ? (L.closed ? " · votación cerrada" : " · cierra " + esc(P.fmtLock(L.at))) : ""}</div>`;
+    return UI.icFrame(D, `Semana ${w} · Encuesta`, "¿Quién gana?", sub + rows);
+  }
+
+  P.imageHTML = imageHTML;
+
   /* --- montaje en Semana --- */
   let timer = null, current = null;
   P.mount = async function (D, w, root) {
@@ -128,7 +153,14 @@
     const paint = () => {
       if (!current || current.root !== root || !document.body.contains(root)) { clearInterval(timer); return; }
       const people = new Set(); Object.values(votes).forEach((arr) => arr.forEach((v) => people.add(v.voter)));
-      if (head) head.innerHTML = `<div class="pl-top"><div><b>Encuesta de la semana ${w}</b><span>${people.size} ${people.size === 1 ? "persona ha" : "personas han"} votado${L ? L.closed ? " · cerrada" : " · cierra " + esc(P.fmtLock(L.at)) : ""}</span></div>${!L || !L.closed ? '<i class="pl-live">En vivo</i>' : ""}</div>`;
+      const m = me();
+      const votedAll = m && games.every((g) => (votes[P.key(g)] || []).some((v) => v.voter === m.key) || pending[w + "|" + P.key(g)]);
+      const canImg = (L && L.closed) || played || votedAll;
+      if (head) {
+        head.innerHTML = `<div class="pl-top"><div><b>Encuesta de la semana ${w}</b><span>${people.size} ${people.size === 1 ? "persona ha" : "personas han"} votado${L ? L.closed ? " · cerrada" : " · cierra " + esc(P.fmtLock(L.at)) : ""}</span></div>${!L || !L.closed ? '<i class="pl-live">En vivo</i>' : ""}<button class="btn pl-img" id="pollImg" ${canImg ? "" : "disabled"} title="${canImg ? "Imagen con todos los votos" : "Vota en todos los partidos para ver la imagen"}">${IC("image", 15)} Imagen</button></div>${canImg ? "" : '<p class="pl-note" style="margin:6px 0 0">Vota en todos los partidos para sacar la imagen con todos los votos.</p>'}`;
+        const ib = head.querySelector("#pollImg");
+        if (ib && canImg) ib.onclick = () => UI.makeImage(imageHTML(D, w, games, votes, L, played), `encuesta-semana-${w}`);
+      }
       boxes.forEach((box) => {
         const g = games.find((x) => P.key(x) === box.dataset.pm); if (!g) return;
         const tw = D.tw[g.a] && D.tw[g.a][w];
