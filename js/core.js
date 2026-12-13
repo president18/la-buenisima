@@ -65,6 +65,7 @@
     throw last || new Error("Sleeper no respondió");
   }
   LB.fetchSleeper = fetchSleeper;
+  LB.getJSON = (u, ttl) => getJSON(u, ttl);
   async function getJSON(url, ttlMin) {
     let c = null, hit = null;
     if (window.caches) { try { c = await caches.open(CACHE); hit = await c.match(url); } catch (e) { c = null; } }
@@ -178,7 +179,7 @@
     let name, short;
     if (pos === "DEF") { name = `${p.first_name || ""} ${p.last_name || ""}`.trim() || pid; short = (p.team || pid) + " DEF"; }
     else { name = `${p.first_name || ""} ${p.last_name || ""}`.trim() || pid; short = p.first_name ? `${p.first_name[0]}. ${p.last_name}` : name; }
-    return { id: pid, name, short, pos, team: p.team || "", inj: p.injury_status || null };
+    return { id: pid, name, short, pos, team: p.team || "", inj: p.injury_status || null, birth: p.birth_date || null, age: p.age || null, exp: p.years_exp != null ? p.years_exp : null };
   }
 
   /* ---------------- construcción del modelo ---------------- */
