@@ -329,7 +329,7 @@
       if (!ME) throw new Error("No encontré el equipo de " + CFG.myUsername);
       $("#loading").style.display = "none";
       $("#main").style.display = "block";
-      $("#brandLogo").outerHTML = UI.logoHTML(D);
+      { const bl = $("#brandLogo"); if (bl) bl.outerHTML = UI.logoHTML(D, "logo", "brandLogo"); }
       $("#liveTxt").textContent = D.liveWeek ? `Semana ${D.liveWeek} en vivo` : "Actualizado " + new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
       render();
     } catch (e) {

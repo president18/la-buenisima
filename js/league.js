@@ -19,7 +19,7 @@
   const sel = { power: null, semana: null, np: null, npMode: null, bnAll: false, team: null };
 
   function header() {
-    $("#brandLogo").outerHTML = UI.logoHTML(D);
+    { const bl = $("#brandLogo"); if (bl) bl.outerHTML = UI.logoHTML(D, "logo", "brandLogo"); }
     $("#brandSub").textContent = `Temporada ${D.season} · ${D.numTeams} equipos · Half PPR`;
     const live = $("#liveTxt"), dot = $("#liveDot");
     if (D.liveWeek) { live.textContent = `Semana ${D.liveWeek} en vivo`; dot.classList.remove("off"); }

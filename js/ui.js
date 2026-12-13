@@ -39,9 +39,10 @@
   UI.oName = (D, rid) => D.teams[rid].ownersNick;
   UI.isMine = (D, rid) => D.teams[rid].owners.some((o) => o.toLowerCase() === (CFG.myUsername || "").toLowerCase());
   UI.myRid = (D) => D.rids.find((r) => UI.isMine(D, r));
-  UI.logoHTML = (D, cls = "logo") => {
+  UI.logoHTML = (D, cls = "logo", id = "") => {
     const src = CFG.logo || (D.league.avatar ? `https://sleepercdn.com/avatars/${D.league.avatar}` : "");
-    return src ? `<img class="${cls}" src="${src}" alt="" onerror="this.outerHTML='<div class=&quot;${cls}&quot;>LB</div>'">` : `<div class="${cls}">LB</div>`;
+    const ia = id ? ` id="${id}"` : "", ib = id ? ` id=&quot;${id}&quot;` : "";
+    return src ? `<img class="${cls}"${ia} src="${src}" alt="" onerror="this.outerHTML='<div class=&quot;${cls}&quot;${ib}>LB</div>'">` : `<div class="${cls}"${ia}>LB</div>`;
   };
   UI.rivals = (D, a, b) => {
     const low = (arr) => arr.map((x) => (x || "").toLowerCase());
