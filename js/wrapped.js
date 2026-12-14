@@ -1046,6 +1046,11 @@
   PQ.window = () => { const a = new Date(CFG.partyOpen || CFG.wrappedUnlock || "2027-01-06T00:00:00-06:00"); return { a, b: new Date(a.getTime() + (CFG.partyHours || 24) * 3600e3) }; };
   PQ.questions = function (D) {
     if (D._quiz) return D._quiz;
+    // Si el comisionado ya congeló el quiz en config.js, se usa tal cual (así una corrección de Sleeper no cambia las respuestas a media Party)
+    const FZ = CFG.quizFrozen;
+    if (FZ && String(FZ.season) === String(D.season) && Array.isArray(FZ.items) && FZ.items.length) {
+      return (D._quiz = FZ.items.map((q, k) => ({ id: "q" + (k + 1), q: q.q, ans: String(q.ans), opts: q.opts.map((o, j) => ({ v: String(o.v), t: o.t, o: o.o || "", n: j + 1 })) })));
+    }
     const F = features(D), R = rngS(Number(D.season) * 31 + D.rids.length);
     const shuffle = (a) => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
     const teamQ = (q, f, hi = true) => { const s = D.rids.slice().sort((a, b) => (hi ? f(b) - f(a) : f(a) - f(b))); const ans = s[0]; return { q, ans: String(ans), opts: shuffle([ans, s[1], s[2], s[Math.floor(s.length / 2)]]).map((r) => ({ v: String(r), t: UI.tName(D, r), o: UI.oName(D, r) })) }; };
@@ -1070,6 +1075,8 @@
   async function answers(D) { if (!API()) return []; try { const j = await fetch(`${API()}?type=votes&week=${PQ.week(D)}&t=${Date.now()}`).then((r) => r.json()); return j.rows || []; } catch (e) { return []; } }
   function send(D, qid, n) { const m = me(); if (!m || !API()) return; fetch(API(), { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ type: "vote", week: PQ.week(D), match: qid, pick: n, user: m.user, name: m.name, id: m.id, ts: new Date().toISOString() }) }).catch(() => {}); }
   // Marcador: solo cuentan las respuestas dentro de las 24 horas (la primera de cada pregunta)
+  // Para congelar: copia el resultado en config.js como quizFrozen
+  PQ.snapshot = (D) => { delete D._quiz; const save = CFG.quizFrozen; CFG.quizFrozen = null; const items = PQ.questions(D).map((q) => ({ q: q.q, ans: q.ans, opts: q.opts.map((o) => ({ v: o.v, t: o.t, o: o.o || "" })) })); CFG.quizFrozen = save; delete D._quiz; return { season: D.season, frozenAt: new Date().toISOString(), lastWeek: D.lastScored, items }; };
   PQ.board = function (D, rows) {
     const { a, b } = PQ.window(), Q = PQ.questions(D);
     const first = {};
@@ -1129,7 +1136,7 @@
   PQ.renderBlock = async function (D, el, preview) {
     if (!el) return;
     const { a, b } = PQ.window(), now = Date.now();
-    const fmtD = (d) => d.toLocaleString("es-MX", { timeZone: "America/Mexico_City", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+    const fmtD = (d) => d.toLocaleString("es-MX", { timeZone: "America/Mexico_City", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).replace(/\.$/, "");
     const openNow = now >= a && now <= b;
     const over = now > b;
     let html = `<div class="pq-blk"><div class="pq-k">Wrapped Party</div><div class="pq-t">¿Quién conoce mejor la liga?</div>`;

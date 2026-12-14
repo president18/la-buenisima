@@ -60,6 +60,8 @@ window.LB_CONFIG = {
   pollsFrom: 13,
   // Wrapped de fin de temporada: se abre en esta fecha (2 días después de la final, semana 17).
   wrappedUnlock: "2027-01-06T00:00:00-06:00",
+  // Quiz de la Wrapped Party congelado (se llena antes de abrir la Party; vacío = se calcula en vivo)
+  quizFrozen: null,
   // Link privado de cada manager: sitio/#wrapped-CODIGO  (código -> usuario de Sleeper)
   wrappedCodes: {
     "da5472a4": "Napugi",
