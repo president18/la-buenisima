@@ -1143,6 +1143,8 @@
     const close = () => { if (shut) return; shut = true; unguard(); ov.remove(); document.body.style.overflow = ""; window.removeEventListener("resize", fit); };
     const unguard = guardBack(() => close());
     ov.querySelector('[data-a="close"]').onclick = close; window.addEventListener("resize", fit);
+    // Mientras responde la hoja de Google (1–2 s) se ve una tarjeta de "cargando" y no una pantalla vacía
+    scale.innerHTML = card({ ac: "lav", seed: 880 }, `${kick("Wrapped Party")}${title("Cargando preguntas…", 120)}`, D, "Un momento").h; fit();
     let rows = await answers(D), k = 0, score = 0;
     const done = PQ.board(D, rows).first;
     const mine = (qid) => m && done[m.key + "|" + qid];
