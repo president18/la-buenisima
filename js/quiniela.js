@@ -92,6 +92,7 @@
     const S = structure(D);
     const L = LB.polls ? await LB.polls.lockAt(D, D.regEnd + 1) : null;
     const lockTxt = L ? LB.polls.fmtLock(L.at) : "el inicio de la semana " + (D.regEnd + 1);
+    const dot = (t) => (/\.$/.test(t) ? "" : "."); // "p.m." ya trae punto
     const seedsFinal = D.lastScored >= D.regEnd;
     const locked = L ? L.closed : D.lastScored > D.regEnd;
     const preview = !seedsFinal && commish();
@@ -102,7 +103,7 @@
     // Antes de que termine la temporada regular
     if (!seedsFinal && !preview) {
       const p = { r1: [null, null], r2: [null, null], ch: null };
-      el.innerHTML = head + `<div class="qn-info"><b>Se abre al terminar la semana ${D.regEnd}</b>, cuando queden definidos los ${D.playoffTeams} sembrados. Cierra el <b>${esc(lockTxt)}</b>.</div>
+      el.innerHTML = head + `<div class="qn-info"><b>Se abre al terminar la semana ${D.regEnd}</b>, cuando queden definidos los ${D.playoffTeams} sembrados. Cierra el <b>${esc(lockTxt)}</b>${dot(lockTxt)}</div>
         <div class="h3">Así se vería con la tabla de hoy</div><div class="qn-ro">${editor(D, S, p, true, false)}</div>`;
       return;
     }
@@ -114,7 +115,7 @@
       const rows = (j.rows || []).map((r) => { let p = {}; try { p = JSON.parse(r.picks || "{}"); } catch (e) {} return { ...r, p, sc: Q.score(D, p) }; });
       const A = actual(D);
       rows.sort((a, b) => b.sc.pts - a.sc.pts || (A.total != null ? Math.abs((a.tiebreak || 0) - A.total) - Math.abs((b.tiebreak || 0) - A.total) : b.sc.max - a.sc.max));
-      el.innerHTML = head + `<div class="qn-info">Cerró el ${esc(lockTxt)}. ${rows.length} quiniela${rows.length === 1 ? "" : "s"}.${A.ch != null ? ` Campeón: <b>${esc(UI.tName(D, A.ch))}</b>${A.total != null ? ` · la final sumó ${Math.round(A.total)} puntos` : ""}.` : ""}</div>
+      el.innerHTML = head + `<div class="qn-info">Cerró el ${esc(lockTxt)}${dot(lockTxt)} ${rows.length} quiniela${rows.length === 1 ? "" : "s"}.${A.ch != null ? ` Campeón: <b>${esc(UI.tName(D, A.ch))}</b>${A.total != null ? ` · la final sumó ${Math.round(A.total)} puntos` : ""}.` : ""}</div>
         ${rows.length ? `<div class="qn-lb">${rows.map((r, i) => `<details class="qn-row ${m && r.voter === m.key ? "me" : ""}"><summary><span class="qn-rk">${i + 1}</span><b>${esc(r.name || r.voter)}</b><span class="sp"></span>${r.p.ch != null ? `<span class="qn-cp">${UI.avatar(D.teams[r.p.ch], "sm")}</span>` : ""}<span class="qn-pt"><b>${r.sc.pts}</b><small>máx ${r.sc.max}</small></span></summary>
           <div class="qn-det">${pickedView(D, S, r.p, A)}<p class="small muted" style="margin:6px 0 0">Desempate: ${r.tiebreak || "—"} puntos en la final</p></div></details>`).join("")}</div>` : '<p class="muted">Nadie llenó la quiniela.</p>'}`;
       return;
@@ -124,7 +125,7 @@
     let p = { r1: [null, null], r2: [null, null], ch: null, tb: "" };
     try { const sv = JSON.parse(localStorage.getItem(LKEY) || "null"); if (sv && sv.season === D.season && !preview) p = sv.p; } catch (e) {}
     const paint = (others) => {
-      el.innerHTML = head + `<div class="qn-info">${preview ? "<b>Vista previa del comisionado</b> con la tabla de hoy; no se guarda. " : ""}Cierra el <b>${esc(lockTxt)}</b>. Puedes cambiarla hasta entonces; nadie ve tus picks antes del cierre.</div>
+      el.innerHTML = head + `<div class="qn-info">${preview ? "<b>Vista previa del comisionado</b> con la tabla de hoy; no se guarda. " : ""}Cierra el <b>${esc(lockTxt)}</b>${dot(lockTxt)} Puedes cambiarla hasta entonces; nadie ve tus picks antes del cierre.</div>
         ${editor(D, S, p, false, preview)}
         ${others && others.length ? `<p class="small muted" style="margin-top:16px">Ya la llenaron (${others.length}): ${others.map((r) => esc(r.name || r.voter)).join(", ")}</p>` : ""}`;
       el.querySelectorAll(".qn-t[data-r]").forEach((b) => (b.onclick = () => {
