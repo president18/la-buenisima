@@ -330,7 +330,7 @@
       }
       paths += `<path d="${d}Z" />`;
     }
-    return `<svg class="wr-topo" viewBox="0 0 1080 1920" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="tg${seed}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3DDC97"/><stop offset=".35" stop-color="#4C7DFF"/><stop offset=".7" stop-color="#FF6FB5"/><stop offset="1" stop-color="#B69CFF"/></linearGradient></defs><g fill="none" stroke="url(#tg${seed})" stroke-width="2.2" opacity=".42" class="wr-tspin" style="transform-origin:${cx}px ${cy}px">${paths}</g></svg>`;
+    return `<svg class="wr-topo" viewBox="0 0 1080 1920" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="tg${seed}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3DDC97"/><stop offset=".35" stop-color="#4C7DFF"/><stop offset=".7" stop-color="#FF6FB5"/><stop offset="1" stop-color="#B69CFF"/></linearGradient></defs><g fill="none" stroke="url(#tg${seed})" stroke-width="2.2" opacity=".42">${paths}</g></svg>`;
   }
 
   // Títulos: mayúsculas pesadas, angostas e inclinadas; cada palabra entra con retraso
@@ -488,10 +488,11 @@
   /* --- sello de personalidad --- */
   function seal(name, size = 460) {
     const txt = `LA BUENÍSIMA · WRAPPED · ${name.toUpperCase()} · `;
-    return `<svg viewBox="0 0 520 520" width="${size}" height="${size}" class="wr-seal"><defs><path id="wrsc${size}" d="M260,260 m-200,0 a200,200 0 1,1 400,0 a200,200 0 1,1 -400,0"/></defs>
-      <circle cx="260" cy="260" r="250" fill="var(--ac)"/><circle cx="260" cy="260" r="150" fill="${BG}"/>
-      <g class="wr-spin" style="transform-origin:260px 260px;animation-duration:18s"><text font-size="34" font-weight="800" letter-spacing="6" fill="${BG}" ${CF}><textPath href="#wrsc${size}">${esc(txt + txt).slice(0, 120)}</textPath></text></g>
-      <text x="260" y="296" text-anchor="middle" font-size="110" font-weight="800" fill="var(--ac)" ${CF}>${esc(initials(name.replace(/^(El|La|Los)\s+/i, "")))}</text></svg>`;
+    // el anillo gira como capa propia (más ligero en celulares); el centro queda fijo
+    return `<div class="wr-seal" style="width:${size}px;height:${size}px">
+      <svg class="wr-spin" viewBox="0 0 520 520" width="${size}" height="${size}"><defs><path id="wrsc${size}" d="M260,260 m-200,0 a200,200 0 1,1 400,0 a200,200 0 1,1 -400,0"/></defs>
+      <circle cx="260" cy="260" r="250" fill="var(--ac)"/><text font-size="34" font-weight="800" letter-spacing="6" fill="${BG}" ${CF}><textPath href="#wrsc${size}">${esc(txt + txt).slice(0, 120)}</textPath></text></svg>
+      <svg viewBox="0 0 520 520" width="${size}" height="${size}"><circle cx="260" cy="260" r="150" fill="${BG}"/><text x="260" y="296" text-anchor="middle" font-size="110" font-weight="800" fill="var(--ac)" ${CF}>${esc(initials(name.replace(/^(El|La|Los)\s+/i, "")))}</text></svg></div>`;
   }
 
   /* ---------------- tarjetas del equipo (16) ---------------- */
@@ -981,7 +982,8 @@
       if (!alive) return;
       const l = M.level ? M.level() : 0; lv = lv * 0.8 + l * 0.2;
       mx += (tmx - mx) * 0.08; my += (tmy - my) * 0.08;
-      scale.style.setProperty("--pulse", lv.toFixed(3)); scale.style.setProperty("--mx", mx.toFixed(3)); scale.style.setProperty("--my", my.toFixed(3));
+      const au = scale.querySelector(".wr-aura");
+      if (au) au.style.transform = `translate3d(${(mx * 40).toFixed(1)}px,${(my * 40).toFixed(1)}px,0) scale(${(1 + lv * 0.18).toFixed(3)})`;
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
@@ -1001,25 +1003,28 @@
       // sobre de cromos
       const pk = scale.querySelector("[data-pack]");
       if (pk) pk.onclick = (e) => {
-        e.stopPropagation();
-        if (!pk.classList.contains("open")) { pk.classList.add("open"); M.sfx("pop"); setTimeout(boom, 350); return; }
+        if (!pk.classList.contains("open")) { if (!e.target.closest(".wr-pk-foil")) return; e.stopPropagation(); pk.classList.add("open"); M.sfx("pop"); setTimeout(boom, 350); return; }
         const ch = e.target.closest(".wr-chromo"); if (!ch) return;
+        e.stopPropagation();
         const was = ch.classList.contains("focus"); pk.querySelectorAll(".wr-chromo").forEach((x) => x.classList.remove("focus")); if (!was) ch.classList.add("focus");
       };
       // caja de discos
       const cr = scale.querySelector("[data-crate]");
-      if (cr) cr.onclick = (e) => { e.stopPropagation(); const items = [...cr.querySelectorAll(".wr-vy")]; const n = items.length; items.forEach((x) => { const k = (Number(x.style.getPropertyValue("--i")) + n - 1) % n; x.style.setProperty("--i", k); }); M.sfx("whoosh"); };
+      if (cr) cr.onclick = (e) => { if (!e.target.closest(".wr-vy")) return; e.stopPropagation(); const items = [...cr.querySelectorAll(".wr-vy")]; const n = items.length; items.forEach((x) => { const k = (Number(x.style.getPropertyValue("--i")) + n - 1) % n; x.style.setProperty("--i", k); }); M.sfx("whoosh"); };
       if (c.conf) setTimeout(() => { M.sfx("pop"); boom(); }, 700);
       if (c.song) M.play(c.song);
       fit();
     };
     const close = () => { alive = false; M.destroy(); cancelAnimationFrame(cv._raf); ov.remove(); document.body.style.overflow = ""; window.removeEventListener("resize", fit); document.removeEventListener("keydown", key); };
     const key = (e) => { if (e.key === "ArrowRight") next(); if (e.key === "ArrowLeft") prev(); if (e.key === "Escape") close(); };
-    const next = () => { if (M.start()) return; if (i < cards.length - 1) { i++; M.sfx("whoosh"); show(); } };
-    const prev = () => { if (M.start()) return; if (i > 0) { i--; M.sfx("whoosh"); show(); } };
+    // El primer toque solo prende la música; se avisa en pantalla para que no parezca atorado
+    const started = () => { const t = scale.querySelector(".wr-tap"); if (t) t.innerHTML = "<i></i>Toca a la derecha para seguir<span>o desliza hacia la izquierda</span>"; };
+    const next = () => { if (M.start()) { started(); return; } if (i < cards.length - 1) { i++; M.sfx("whoosh"); show(); } };
+    const prev = () => { if (M.start()) { started(); return; } if (i > 0) { i--; M.sfx("whoosh"); show(); } };
     // toque o deslizamiento (como en Spotify)
     let sx = null, sy = null, swiped = false;
     stage.addEventListener("pointerdown", (e) => { sx = e.clientX; sy = e.clientY; swiped = false; });
+    stage.addEventListener("pointercancel", () => { sx = null; });
     stage.addEventListener("pointerup", (e) => {
       if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null;
       if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) { swiped = true; if (dx < 0) next(); else prev(); }
