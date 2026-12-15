@@ -557,6 +557,6 @@
     $("#refreshBtn").onclick = async () => { UI.toast("Actualizando…"); await boot(true); UI.toast("Listo"); };
     boot(false);
     // En días de partido se refresca solo cada 2 minutos
-    setInterval(() => { if (D && D.liveWeek && !document.hidden) boot(true); }, 120000);
+    setInterval(() => { if (D && D.liveWeek && !document.hidden && !document.querySelector(".wr-ov")) boot(true); }, 120000); // no se recarga con el Wrapped abierto
   });
 })();

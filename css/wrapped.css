@@ -50,8 +50,8 @@
 /* --- tarjeta 2026: negro, aura, curvas de nivel, grano --- */
 .wr-card{position:relative;width:1080px;height:1920px;overflow:hidden;background:#0A0A0B;color:#F4F1E8;font-family:"Barlow",sans-serif;--pulse:0;--mx:0;--my:0}
 .wr-scale{--pulse:0;--mx:0;--my:0}
-.wr-aura{position:absolute;inset:-10%;opacity:.85;will-change:transform;transform:translateZ(0)}
-.wr-bl{position:absolute;aspect-ratio:1;margin:0;transform:translate(-50%,-50%);animation:wrdrift 14s ease-in-out infinite alternate;animation-delay:var(--d);will-change:transform}
+.wr-aura{position:absolute;inset:-10%;opacity:.85}
+.wr-bl{position:absolute;aspect-ratio:1;margin:0;transform:translate(-50%,-50%);animation:wrdrift 14s ease-in-out infinite alternate;animation-delay:var(--d)}
 .wr-bl i{position:absolute;inset:0;border-radius:50%}
 .wr-bl2{animation-duration:18s;animation-direction:alternate-reverse}
 .wr-bl3{animation-duration:22s}
@@ -128,7 +128,7 @@
 .wr-chromo.xs .wr-ch-top{font-size:22px;padding:10px 12px}.wr-chromo.xs .wr-ch-name{font-size:32px;padding:10px 12px 4px}.wr-chromo.xs .wr-ch-stats{padding:4px 12px 10px}.wr-chromo.xs .wr-ch-stats b{font-size:26px}.wr-chromo.xs .wr-ch-stats span{font-size:15px}.wr-chromo.xs .wr-ch-foot{font-size:14px;padding:7px 12px}
 .wr-chromo.cursed{background:linear-gradient(135deg,#555,#222)}
 .wr-chromo.cursed .wr-ch-in{filter:grayscale(.6)}
-.wr-shine{position:absolute;top:0;bottom:0;left:-60%;width:60%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.35),transparent);animation:wrshine 3.5s ease-in-out infinite;pointer-events:none;will-change:transform}
+.wr-shine{position:absolute;top:0;bottom:0;left:-60%;width:60%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.35),transparent);animation:wrshine 3.5s ease-in-out infinite;pointer-events:none}
 @keyframes wrshine{0%{transform:translateX(0)}60%,100%{transform:translateX(300%)}}
 .wr-row{display:flex;gap:40px;align-items:center}.wr-row.two{justify-content:center;gap:30px}
 .wr-row.two .wr-chromo{width:440px}
@@ -224,7 +224,7 @@
 
 /* personalidad */
 .wr-seal{position:relative;display:block;align-self:center;flex:0 0 auto}.wr-seal svg{position:absolute;inset:0}
-.wr-spin{animation:wrspin 18s linear infinite;will-change:transform}
+.wr-spin{animation:wrspin 18s linear infinite}
 .wr-card.pers .wr-body{align-items:center;text-align:center}.wr-card.pers .wr-kick{align-self:center}
 
 /* resumen */

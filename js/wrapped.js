@@ -283,10 +283,27 @@
     const need = new Set(); D.playedWeeks.forEach((w) => D.rids.forEach((r) => { const e = D.weeks[w][r]; if (e) e.starters.forEach((p) => need.add(p)); }));
     const missing = [...need].filter((p) => D.players[p] && !D.players[p].birth && !D.players[p].age && D.players[p].pos !== "DEF");
     if (missing.length > 10) {
-      try {
-        const all = await LB.getJSON("https://api.sleeper.app/v1/players/nfl", 1440);
-        missing.forEach((p) => { const a = all[p]; if (a && D.players[p]) { D.players[p].birth = a.birth_date || null; D.players[p].age = a.age || null; } });
-      } catch (e) {}
+      // El archivo de jugadores de Sleeper pesa ~15 MB. Convertirlo completo a objetos gasta mucha memoria
+      // en iPhone (y Safari puede recargar la página). Se busca solo a los jugadores necesarios dentro del texto
+      // y se guarda el resultado chiquito en el teléfono para no volver a bajarlo.
+      let saved = {}; try { saved = JSON.parse(localStorage.getItem("lb-ages-v1") || "{}"); } catch (e) {}
+      const apply = () => missing.forEach((p) => { if (saved[p] && D.players[p]) D.players[p].birth = saved[p]; });
+      apply();
+      const still = missing.filter((p) => !saved[p]);
+      if (still.length > 10) {
+        try {
+          let txt = await LB.fetchSleeper("https://api.sleeper.app/v1/players/nfl");
+          still.forEach((p) => {
+            const at = txt.indexOf(`"${p}":`); if (at < 0) return;
+            const chunk = txt.slice(at, at + 6000), end = chunk.slice(4).search(/,\s*"[0-9A-Z]{1,7}":\s*\{/);
+            const m = (end > 0 ? chunk.slice(0, end + 4) : chunk).match(/"birth_date":\s*"(\d{4}-\d{2}-\d{2})"/);
+            if (m) saved[p] = m[1];
+          });
+          txt = null;
+          try { localStorage.setItem("lb-ages-v1", JSON.stringify(saved)); } catch (e) {}
+          apply();
+        } catch (e) {}
+      }
     }
     D._agesReady = true;
   };
@@ -455,7 +472,7 @@
   function crate(D, r, list) {
     return `<div class="wr-crate" data-crate>${list.map((x, i) => {
       const hue = [AURA[i % AURA.length], AURA[(i + 2) % AURA.length]];
-      return `<div class="wr-vy" style="--i:${i};--n:${list.length}"><div class="vy-disc"><i></i></div><div class="vy-sleeve" style="background:linear-gradient(135deg,${hue[0]},${hue[1]})"><span>Semana ${x.w}</span><b>${f1(x.pf)}</b><em>${x.res === "W" ? "Ganaste" : x.res === "L" ? "Perdiste" : "Empate"} vs ${esc(UI.tName(D, x.opp))}</em>${x.star ? `<small>Figura: ${P(D, x.star.p)} · ${f1(x.star.pts)}</small>` : ""}<u>#${i + 1}</u></div></div>`;
+      return `<div class="wr-vy" style="--i:${i};--n:${list.length}"><div class="vy-disc"><i></i></div><div class="vy-sleeve" style="background:linear-gradient(135deg,${hue[0]},${hue[1]})"><span>Semana ${x.w}</span><b>${f1(x.pf)}</b><em>${x.opp == null ? "Sin rival esa semana" : `${x.res === "W" ? "Ganaste" : x.res === "L" ? "Perdiste" : "Empate"} vs ${esc(UI.tName(D, x.opp))}`}</em>${x.star ? `<small>Figura: ${P(D, x.star.p)} · ${f1(x.star.pts)}</small>` : ""}<u>#${i + 1}</u></div></div>`;
     }).join("")}<p class="wr-crate-hint">Toca los discos para hojear</p></div>`;
   }
   /* --- libro --- */
@@ -954,6 +971,24 @@
 
 
   /* ---------------- visor tipo historias ---------------- */
+  // Ajusta la tarjeta de 1080×1920 a la pantalla. Con zoom el navegador dibuja al tamaño real
+  // (con transform: scale, Safari dibujaba capas enormes y en iPhone se podía quedar sin memoria).
+  const ZOOM = (() => { try { return CSS.supports("zoom", "0.5") && !/Firefox\/(\d+)/.test(navigator.userAgent); } catch (e) { return false; } })();
+  // "Atrás" del celular (gesto de la orilla en iPhone, botón en Android) cierra el Wrapped en lugar de sacarte del sitio
+  function guardBack(onBack) {
+    let done = false;
+    try { history.pushState({ lbwr: 1 }, ""); } catch (e) {}
+    const pop = () => { if (done) return; done = true; window.removeEventListener("popstate", pop); onBack(); };
+    window.addEventListener("popstate", pop);
+    return () => { if (done) return; done = true; window.removeEventListener("popstate", pop); try { if (history.state && history.state.lbwr) history.back(); } catch (e) {} };
+  }
+  function fitStage(stage, scale) {
+    const s = Math.min(stage.clientWidth / 1080, stage.clientHeight / 1920);
+    if (!s || !isFinite(s)) return;
+    scale.style.width = "1080px"; scale.style.height = "1920px";
+    if (ZOOM) { scale.style.transform = "none"; scale.style.zoom = s; scale.style.marginLeft = (stage.clientWidth - 1080 * s) / 2 / s + "px"; }
+    else { scale.style.zoom = ""; scale.style.transform = `scale(${s})`; scale.style.marginLeft = (stage.clientWidth - 1080 * s) / 2 + "px"; }
+  }
   W.open = function (D, cards, title) {
     cards = cards.map((c) => (typeof c === "string" ? { h: c } : c));
     let i = 0;
@@ -974,7 +1009,7 @@
     const scale = ov.querySelector(".wr-scale"), stage = ov.querySelector(".wr-stage"), cv = ov.querySelector(".wr-conf");
     const M = Music(ov); W._M = M;
     let alive = true;
-    const fit = () => { const s = Math.min(stage.clientWidth / 1080, stage.clientHeight / 1920); scale.style.transform = `scale(${s})`; scale.style.width = "1080px"; scale.style.height = "1920px"; scale.style.marginLeft = (stage.clientWidth - 1080 * s) / 2 + "px"; };
+    const fit = () => fitStage(stage, scale);
     const boom = () => confetti(cv, ["#CCEC74", "#F4948C", "#A0A0F4", "#3DDC97", "#4C7DFF", "#FF6FB5"]);
     // El aura pulsa con la música y sigue al dedo
     let mx = 0, my = 0, tmx = 0, tmy = 0, lv = 0;
@@ -1015,7 +1050,8 @@
       if (c.song) M.play(c.song);
       fit();
     };
-    const close = () => { alive = false; M.destroy(); cancelAnimationFrame(cv._raf); ov.remove(); document.body.style.overflow = ""; window.removeEventListener("resize", fit); document.removeEventListener("keydown", key); };
+    const close = () => { if (!alive) return; alive = false; unguard(); M.destroy(); cancelAnimationFrame(cv._raf); ov.remove(); document.body.style.overflow = ""; window.removeEventListener("resize", fit); document.removeEventListener("keydown", key); };
+    const unguard = guardBack(() => close());
     const key = (e) => { if (e.key === "ArrowRight") next(); if (e.key === "ArrowLeft") prev(); if (e.key === "Escape") close(); };
     // El primer toque solo prende la música; se avisa en pantalla para que no parezca atorado
     const started = () => { const t = scale.querySelector(".wr-tap"); if (t) t.innerHTML = "<i></i>Toca a la derecha para seguir<span>o desliza hacia la izquierda</span>"; };
@@ -1102,8 +1138,10 @@
     ov.innerHTML = `<div class="wr-stage"><div class="wr-scale"></div><canvas class="wr-conf"></canvas></div><div class="wr-dock pq-dock"><div class="wr-btns"><button data-a="close">Cerrar</button></div></div>`;
     document.body.appendChild(ov); document.body.style.overflow = "hidden";
     const scale = ov.querySelector(".wr-scale"), stage = ov.querySelector(".wr-stage");
-    const fit = () => { const s = Math.min(stage.clientWidth / 1080, stage.clientHeight / 1920); scale.style.transform = `scale(${s})`; scale.style.width = "1080px"; scale.style.height = "1920px"; scale.style.marginLeft = (stage.clientWidth - 1080 * s) / 2 + "px"; };
-    const close = () => { ov.remove(); document.body.style.overflow = ""; window.removeEventListener("resize", fit); };
+    const fit = () => fitStage(stage, scale);
+    let shut = false;
+    const close = () => { if (shut) return; shut = true; unguard(); ov.remove(); document.body.style.overflow = ""; window.removeEventListener("resize", fit); };
+    const unguard = guardBack(() => close());
     ov.querySelector('[data-a="close"]').onclick = close; window.addEventListener("resize", fit);
     let rows = await answers(D), k = 0, score = 0;
     const done = PQ.board(D, rows).first;
